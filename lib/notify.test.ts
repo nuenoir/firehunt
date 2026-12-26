@@ -112,4 +112,27 @@ describe("sendWhatsApp", () => {
     expect(result.ok).toBe(false);
     expect(result.detail).toContain("invalid apikey");
   });
+
+  it("does not mistake 'not sent' for sent, or accept an error status", async () => {
+    vi.stubEnv("CALLMEBOT_PHONE", "+61400000000");
+    vi.stubEnv("CALLMEBOT_APIKEY", "123456");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("Message NOT sent")));
+    expect((await sendWhatsApp("hi")).ok).toBe(false);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("queued", { status: 503 })));
+    const res = await sendWhatsApp("hi");
+    expect(res.ok).toBe(false);
+    expect(res.detail).toContain("HTTP 503");
+  });
+
+  it("removes the phone number and key from what it reports", async () => {
+    vi.stubEnv("CALLMEBOT_PHONE", "+61400000000");
+    vi.stubEnv("CALLMEBOT_APIKEY", "123456");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("To: 61400000000 / +61400000000 apikey 123456 is invalid")),
+    );
+    const { detail } = await sendWhatsApp("hi");
+    expect(detail).not.toMatch(/400000000|123456/);
+    expect(detail).toContain("is invalid");
+  });
 });

@@ -9,6 +9,7 @@
 import { getAdminClient } from "@/lib/server/admin";
 import { secretsMatch } from "@/lib/server/secret";
 import { resolveOwnerId } from "@/lib/server/owner";
+import { recordDigest } from "@/lib/server/digestLog";
 import { sendWhatsApp, summarizeJobs, type JobSummaryRow } from "@/lib/notify";
 
 export async function GET(request: Request) {
@@ -47,6 +48,7 @@ export async function GET(request: Request) {
 
   const { text, summary } = summarizeJobs((data ?? []) as JobSummaryRow[]);
   const result = await sendWhatsApp(text);
+  await recordDigest(admin, "daily", result);
 
   // Housekeeping: drop rate-limit counters older than two days. Never fatal.
   try {
@@ -58,5 +60,9 @@ export async function GET(request: Request) {
     /* the table may not exist yet; ignore */
   }
 
-  return Response.json({ sent: result.ok, detail: result.detail, summary });
+  // A refused message is a failed run, so it shows up as one in Vercel.
+  return Response.json(
+    { sent: result.ok, detail: result.detail, summary },
+    { status: result.ok ? 200 : 502 },
+  );
 }

@@ -10,6 +10,7 @@
 import { authenticate } from "@/lib/server/auth";
 import { getAdminClient } from "@/lib/server/admin";
 import { resolveOwnerId } from "@/lib/server/owner";
+import { recordDigest } from "@/lib/server/digestLog";
 import { sendWhatsApp, summarizeJobs, type JobSummaryRow } from "@/lib/notify";
 
 /** Is the signed-in caller the owner? Fails closed if it can't be determined. */
@@ -46,5 +47,7 @@ export async function POST(request: Request) {
 
   const { text, summary } = summarizeJobs((data ?? []) as JobSummaryRow[]);
   const result = await sendWhatsApp(text);
+  const admin = getAdminClient();
+  if (admin) await recordDigest(admin, "button", result);
   return Response.json({ sent: result.ok, detail: result.detail, summary });
 }

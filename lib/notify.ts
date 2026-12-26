@@ -22,11 +22,23 @@ export async function sendWhatsApp(
   try {
     const res = await fetch(url, { cache: "no-store" });
     const body = await res.text();
-    const ok = /queued|sent/i.test(body);
-    return { ok, detail: body.replace(/<[^>]*>/g, "").trim().slice(0, 200) };
+    const said = body.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    // "Message NOT sent" also contains "sent", so rule refusals out explicitly.
+    const ok =
+      res.ok && /queued|sent/i.test(said) && !/not sent|invalid|paused/i.test(said);
+    const detail = ok ? said : `HTTP ${res.status}: ${said || "(empty reply)"}`;
+    return { ok, detail: redact(detail, phone, apikey).slice(0, 300) };
   } catch (e) {
-    return { ok: false, detail: String(e) };
+    return { ok: false, detail: redact(String(e), phone, apikey).slice(0, 300) };
   }
+}
+
+/** The relay's reply can repeat the phone number and key; it gets logged, so hide them. */
+function redact(text: string, phone: string, apikey: string): string {
+  const digits = phone.replace(/\D/g, "");
+  let out = text.replaceAll(apikey, "[key]").replaceAll(phone, "[phone]");
+  if (digits) out = out.replaceAll(digits, "[phone]");
+  return out;
 }
 
 /** Build the plain-text daily digest from job counts. */

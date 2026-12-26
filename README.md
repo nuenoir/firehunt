@@ -153,12 +153,12 @@ Everything works without keys except the features that need them: search needs t
 
 ### Database
 
-The schema is in `supabase/migrations/` and is idempotent. Run `001_init.sql`, `002_ai_and_rate_limits.sql` and `003_limits.sql` in order in the Supabase SQL editor (Primary Database).
+The schema is in `supabase/migrations/` and is idempotent. Run `001_init.sql`, `002_ai_and_rate_limits.sql`, `003_limits.sql` and `004_digest_log.sql` in order in the Supabase SQL editor (Primary Database).
 
 Two notes on `003_limits.sql`:
 
 - It sets the CV bucket's size and file-type limits with an `update storage.buckets` statement. If the SQL editor refuses that one statement, set the same limits in Dashboard → Storage → `cvs` → Edit bucket (5 MB; `application/pdf`, `application/msword`, `application/vnd.openxmlformats-officedocument.wordprocessingml.document`), delete that statement from the script and run it again. To check the result: `select id, file_size_limit, allowed_mime_types from storage.buckets where id = 'cvs';`
-- Don't re-run `001_init.sql` on its own afterwards: it puts back the old storage upload policy and drops the file cap. Re-running all three, in order, is fine.
+- Don't re-run `001_init.sql` on its own afterwards: it puts back the old storage upload policy and drops the file cap. Re-running all of them, in order, is fine.
 - If an account is already over a cap when the script runs, it keeps what it has (nothing is deleted) and the script prints a notice naming it. That account can edit and delete but not add until it is under the cap.
 - Deploy the app before running the script: the new app saves a CV's record before its file, which the new storage rule requires, and it works with the old rule too.
 

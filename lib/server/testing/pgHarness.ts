@@ -31,6 +31,7 @@ export const MIGRATION_FILES = [
   "001_init.sql",
   "002_ai_and_rate_limits.sql",
   "003_limits.sql",
+  "004_digest_log.sql",
 ] as const;
 export type MigrationFile = (typeof MIGRATION_FILES)[number];
 
@@ -197,7 +198,7 @@ export class PgHarness {
     return new PgHarness(db);
   }
 
-  /** A database with the given migrations already applied (default: all three). */
+  /** A database with the given migrations already applied (default: all of them). */
   static async createMigrated(files: readonly MigrationFile[] = MIGRATION_FILES) {
     const pg = await PgHarness.create();
     for (const file of files) await pg.applyMigration(file);

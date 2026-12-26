@@ -635,6 +635,9 @@ describe("this file knows every limit the migration defines", () => {
       ...CV_TEXT.map((c) => c.constraint),
       "cvs_size_range",
       "cvs_path_shape",
+      // Server-only log table (migration 004); the app's clamps never write to it.
+      "digest_log_detail_check",
+      "digest_log_source_check",
     ].sort();
     expect(rows.map((r) => r.conname)).toEqual(known);
   });

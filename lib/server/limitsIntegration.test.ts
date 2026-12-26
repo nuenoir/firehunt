@@ -638,6 +638,9 @@ describe("this file knows every limit the migration defines", () => {
       // Server-only log table (migration 004); the app's clamps never write to it.
       "digest_log_detail_check",
       "digest_log_source_check",
+      // Server-only notification tables (migration 006).
+      "push_devices_sizes",
+      "push_keys_one_row",
     ].sort();
     expect(rows.map((r) => r.conname)).toEqual(known);
   });

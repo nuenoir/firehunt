@@ -75,7 +75,7 @@ describe("recording the daily digest", () => {
     const { status, inserted } = await run("APIKey is invalid");
     expect(status).toBe(502);
     expect(inserted).toEqual([
-      { source: "daily", ok: false, detail: "HTTP 200: APIKey is invalid" },
+      { source: "daily", ok: false, detail: "HTTP 200: APIKey is invalid | No device has notifications on" },
     ]);
   });
 

@@ -1,5 +1,5 @@
 // app/api/notify/route.ts
-// The "WhatsApp me a summary" button. WhatsApp messages go to the OWNER's phone, so
+// The "Send me a summary" button. Summaries go to the OWNER's devices, so
 // only the owner's signed-in session may trigger them — anyone else who signs in
 // with a magic link gets a 403. The jobs are read through the caller's own session
 // (row-level security), then summarised exactly as the daily digest does.
@@ -11,16 +11,18 @@ import { authenticate } from "@/lib/server/auth";
 import { getAdminClient } from "@/lib/server/admin";
 import { resolveOwnerId } from "@/lib/server/owner";
 import { recordDigest } from "@/lib/server/digestLog";
+import { sendDigest } from "@/lib/server/sendDigest";
 import {
   DIGEST_COLUMNS,
-  sendWhatsApp,
   summarizeJobs,
   type JobSummaryRow,
 } from "@/lib/notify";
 
 /** Is the signed-in caller the owner? Fails closed if it can't be determined. */
-async function callerIsOwner(userId: string): Promise<boolean> {
-  const admin = getAdminClient();
+async function callerIsOwner(
+  admin: ReturnType<typeof getAdminClient>,
+  userId: string,
+): Promise<boolean> {
   if (!admin) return false;
   const ownerId = await resolveOwnerId(admin);
   return ownerId !== null && ownerId === userId;
@@ -29,16 +31,17 @@ async function callerIsOwner(userId: string): Promise<boolean> {
 export async function GET(request: Request) {
   const auth = await authenticate(request);
   if (auth instanceof Response) return auth;
-  return Response.json({ owner: await callerIsOwner(auth.user.id) });
+  return Response.json({ owner: await callerIsOwner(getAdminClient(), auth.user.id) });
 }
 
 export async function POST(request: Request) {
   const auth = await authenticate(request);
   if (auth instanceof Response) return auth;
 
-  if (!(await callerIsOwner(auth.user.id))) {
+  const admin = getAdminClient();
+  if (!admin || !(await callerIsOwner(admin, auth.user.id))) {
     return Response.json(
-      { error: "WhatsApp summaries are only available to the account owner." },
+      { error: "Summaries are only available to the account owner." },
       { status: 403 },
     );
   }
@@ -51,8 +54,7 @@ export async function POST(request: Request) {
   }
 
   const { text, summary } = summarizeJobs((data ?? []) as JobSummaryRow[]);
-  const result = await sendWhatsApp(text);
-  const admin = getAdminClient();
-  if (admin) await recordDigest(admin, "button", result);
+  const result = await sendDigest(admin, auth.user.id, text);
+  await recordDigest(admin, "button", result);
   return Response.json({ sent: result.ok, detail: result.detail, summary });
 }

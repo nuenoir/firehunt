@@ -107,3 +107,30 @@ test("the app can be installed on a phone", async ({ page, request }) => {
     expect((await request.get(icon.src)).headers()["content-type"]).toBe("image/png");
   }
 });
+
+test("a notification appears when a push message arrives", async ({ page, context, baseURL }) => {
+  await context.grantPermissions(["notifications"], { origin: baseURL });
+  await page.goto("/");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    await navigator.serviceWorker.ready;
+  });
+  const cdp = await context.newCDPSession(page);
+  const registration = new Promise<string>((found) =>
+    cdp.on("ServiceWorker.workerRegistrationUpdated", (e) => {
+      if (e.registrations[0]) found(e.registrations[0].registrationId);
+    }),
+  );
+  await cdp.send("ServiceWorker.enable");
+  await cdp.send("ServiceWorker.deliverPushMessage", {
+    origin: new URL(baseURL!).origin,
+    registrationId: await registration,
+    data: JSON.stringify({ title: "FireHunt daily update", body: "Saved jobs: 5" }),
+  });
+  const shown = () =>
+    page.evaluate(async () => {
+      const list = await (await navigator.serviceWorker.ready).getNotifications();
+      return list.map((n) => `${n.title}: ${n.body}`);
+    });
+  await expect.poll(shown).toEqual(["FireHunt daily update: Saved jobs: 5"]);
+});

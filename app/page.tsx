@@ -33,6 +33,8 @@ import {
   type JobCloud,
   type KnownIdStore,
 } from "@/lib/syncEngine";
+import { disablePush, isApplePhone, isInstalled } from "@/lib/pushClient";
+import { parseSignInLink } from "@/lib/signInLink";
 import { loadKnownIds, saveKnownIds } from "@/lib/syncKnown";
 import { LIMITS } from "@/lib/limits";
 import {
@@ -55,6 +57,7 @@ import JobCard from "@/app/components/JobCard";
 import Dashboard from "@/app/components/Dashboard";
 import ContactChips from "@/app/components/ContactChips";
 import AnalysisModal from "@/app/components/AnalysisModal";
+import PushToggle from "@/app/components/PushToggle";
 import DemoCvs from "@/app/components/DemoCvs";
 import { EmptyState, Field, inputClass } from "@/app/components/ui";
 import { getAllCvs } from "@/lib/cvStore";
@@ -136,6 +139,7 @@ export default function Home() {
   const [authMsg, setAuthMsg] = useState(""); // feedback under the sign-in form
   const [notifying, setNotifying] = useState(false); // WhatsApp summary in flight
   const [notifyMsg, setNotifyMsg] = useState(""); // WhatsApp send feedback
+  const [pasteLink, setPasteLink] = useState(false); // iPhone app: paste the emailed link
   const [isOwner, setIsOwner] = useState(false); // signed in as the account owner?
   const [aiEnabled, setAiEnabled] = useState(false); // is live AI switched on server-side?
   const jobsRef = useRef<Job[]>([]); // always-current jobs, for use inside effects
@@ -275,8 +279,8 @@ export default function Home() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  // After sign-in, ask the server whether this account is the owner — WhatsApp
-  // summaries go to the owner's phone, so only the owner sees that button.
+  // After sign-in, ask the server whether this account is the owner: summaries
+  // go to the owner's phone, so only the owner sees those buttons.
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
@@ -392,6 +396,23 @@ export default function Home() {
         ? `Couldn't send the link: ${error.message}`
         : "Check your email for a sign-in link ✉ (it may take a minute).",
     );
+    // On an iPhone's home screen the link would sign in Safari, not this app.
+    setPasteLink(!error && isApplePhone() && isInstalled());
+  }
+
+  // Finish signing in with a link pasted from the email (iPhone home-screen app).
+  async function signInWithPastedLink(text: string) {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!supabase || !url) return;
+    const link = parseSignInLink(text, url);
+    if (!link) {
+      setAuthMsg("That isn't the sign-in link. In the email, press and hold the link, then tap Copy Link.");
+      return;
+    }
+    setAuthMsg("Signing in…");
+    const { error } = await supabase.auth.verifyOtp(link);
+    if (error) setAuthMsg(`Couldn't sign in: ${error.message}`);
+    else setPasteLink(false);
   }
 
   // What on this device hasn't reached the cloud yet. Signing out clears this
@@ -424,12 +445,13 @@ export default function Home() {
       );
       if (!proceed) return;
     }
+    await disablePush().catch(() => undefined); // no job names on a signed-out device
     await supabase.auth.signOut(); // the listener above then clears this browser's copy
     setEmail("");
     setAuthMsg("");
   }
 
-  // Send a job-summary WhatsApp on demand (uses your login token so only you
+  // Send yourself a job summary on demand (uses your login token so only you
   // can trigger your own message).
   async function sendWhatsAppSummary() {
     if (!supabase) return;
@@ -448,7 +470,7 @@ export default function Home() {
       const body = await res.json();
       setNotifyMsg(
         res.ok && body.sent
-          ? "Sent to your WhatsApp ✓"
+          ? "Sent ✓"
           : `Couldn't send: ${body.detail || body.error || "unknown error"}`,
       );
     } catch {
@@ -977,6 +999,7 @@ export default function Home() {
                 </span>
               </span>
               <div className="flex flex-wrap items-center gap-2">
+                {isOwner && <PushToggle />}
                 {isOwner && notifyMsg && (
                   <span className="text-xs text-zinc-400">{notifyMsg}</span>
                 )}
@@ -984,10 +1007,10 @@ export default function Home() {
                   <button
                     onClick={sendWhatsAppSummary}
                     disabled={notifying}
-                    title="Send a job summary to your WhatsApp"
+                    title="Send a job summary to your phone now"
                     className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/5 disabled:opacity-50"
                   >
-                    {notifying ? "Sending…" : "📲 WhatsApp me a summary"}
+                    {notifying ? "Sending…" : "📲 Send me a summary"}
                   </button>
                 )}
                 <button
@@ -1034,6 +1057,15 @@ export default function Home() {
                   <span className="w-full text-xs text-zinc-400 sm:w-auto">
                     {authMsg}
                   </span>
+                )}
+                {pasteLink && (
+                  <input
+                    aria-label="Paste the sign-in link"
+                    placeholder="Don't open the link: hold it, Copy Link, paste here"
+                    value=""
+                    onChange={(e) => signInWithPastedLink(e.target.value)}
+                    className={`${inputClass} w-full py-1.5`}
+                  />
                 )}
               </form>
             </>

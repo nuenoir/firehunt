@@ -1,6 +1,6 @@
 # FireHunt
 
-A job-application tracker for a multi-region job hunt (the Gulf, Australia, Singapore and Europe), with cross-device cloud sync, AI-assisted capture and CV matching, and WhatsApp reminders.
+A job-application tracker for a multi-region job hunt (the Gulf, Australia, Singapore and Europe), with cross-device cloud sync, AI-assisted capture and CV matching, and a daily reminder on your phone.
 
 **Live app:** https://firehunt.vercel.app &nbsp;·&nbsp; **Try it without signing in:** https://firehunt.vercel.app/?demo=1
 
@@ -37,7 +37,7 @@ Applying across several countries means tracking dozens of roles from different 
 - **CV manager**: upload PDF or Word CVs, tag them by role, attach one to each job.
 - **Cross-device sync**: passwordless sign-in; jobs and CV files follow you between devices.
 - **Dashboard**: stage counts, funnel bar, response rate.
-- **WhatsApp digest** every morning (and on demand): saved jobs, the follow-ups due (by name), and deadlines bucketed by week. Each send is logged, so a message that never arrives leaves a reason.
+- **Daily digest** every morning (and on demand), as a phone or desktop notification, with WhatsApp as the fallback: saved jobs, the follow-ups due (by name), and deadlines bucketed by week. Each send is logged, so a message that never arrives leaves a reason.
 - **Duplicate warnings** when a posting is already on your board, matched by link or by title, company and country.
 - **Installs like an app** on a phone ("Add to Home Screen").
 - **Backup**: export and import everything as JSON.
@@ -79,6 +79,7 @@ flowchart LR
   ADZ["Adzuna API"]
   JOO["Jooble API"]
   CLAUDE["Claude API"]
+  PUSH["Web Push: the owner's devices"]
   WA["CallMeBot, then WhatsApp"]
 
   BM -->|"opens with the captured job"| UI
@@ -93,7 +94,8 @@ flowchart LR
   API -->|"verified claims only"| CLAUDE
   API -->|"service key, owner only"| DB
   CRON --> API
-  API --> WA
+  API -->|"digest"| PUSH
+  API -->|"fallback"| WA
 ```
 
 **Offline-first sync.** The browser's own storage stays the source of truth while offline. On sign-in the app pulls the cloud copy and reconciles it with this device. Each device remembers which items it has already synced, so something the cloud lacks is uploaded only if this device has never synced it; otherwise it was deleted on another device and is dropped. (Without that rule, a stale copy on a second device would resurrect deleted jobs; a two-device simulation test covers exactly this.) Local data also belongs to the account that last signed in: signing out clears this browser's copy (after checking it has synced; it stays safe in your account), and signing in as a *different* account clears the previous one's data before anything can sync, so on a shared computer one person's jobs and CVs are never uploaded into another's account. After that, each add, edit and delete is pushed by diffing against what was last pushed. Conflicts are last-write-wins, which is fine for a single person on a few devices.
@@ -103,7 +105,7 @@ flowchart LR
 - **Row-level security** on every table: a signed-in user can only ever read or write their own rows, even though the browser holds a public key. This is tested by querying with no session and getting nothing back.
 - **CV files** live in a private bucket under `{user-id}/{cv-id}`; storage policies restrict each user to their own folder. The AI route reads a CV through the caller's own session, so it can't be pointed at someone else's file.
 - **Secrets stay on the server.** Third-party API keys and the Supabase service key are plain (non-`NEXT_PUBLIC_`) environment variables used only in route handlers.
-- **Owner-only WhatsApp.** Anyone can sign in, but the daily digest and the "WhatsApp me a summary" button only work for the owner's account, because they message the owner's phone. The digest filters to the owner explicitly, since the service key bypasses row-level security.
+- **Owner-only summaries.** Anyone can sign in, but the daily digest, the "Send me a summary" button and notifications only work for the owner's account, because they reach the owner's devices. The server only sends to the real browser push services, never to an address a caller makes up. The digest filters to the owner explicitly, since the service key bypasses row-level security.
 - **Storage limits, enforced by the database.** Anyone can sign in and the browser talks to Supabase directly, so row-level security alone would let a stranger fill the free tier and take the app down for everyone. Migration `003_limits.sql` makes the database itself refuse that: per-account caps (300 jobs, 10 CVs, 20 stored files), length limits on every text field, and a CV bucket limited to 5 MB and PDF/Word files. A CV's file can only be stored for a CV record that already exists, so the record cap also caps the files. They hold even for someone who skips the app and calls Supabase directly. The app mirrors the same numbers (`lib/limits.ts`) so an honest user is stopped with a clear message rather than a failed sync.
 - **Strict inputs on the public endpoints.** The job-search routes validate country, page, sort and keyword length before anything is sent to Adzuna or Jooble, and the CV analyser checks a file's real size before parsing it.
 - **Rate limiting.** Search routes are limited per visitor (12 a minute) and site-wide per provider, because the job APIs rate-limit the shared key and one visitor could otherwise lock everyone out; AI calls are limited per user and globally. The limiter is a small Postgres function callable only with the service key.
@@ -158,7 +160,7 @@ Everything works without keys except the features that need them: search needs t
 
 ### Database
 
-The schema is in `supabase/migrations/` and is idempotent. Run `001_init.sql`, `002_ai_and_rate_limits.sql`, `003_limits.sql`, `004_digest_log.sql` and `005_orphan_files.sql` in order in the Supabase SQL editor (Primary Database).
+The schema is in `supabase/migrations/` and is idempotent. Run `001_init.sql`, `002_ai_and_rate_limits.sql`, `003_limits.sql`, `004_digest_log.sql`, `005_orphan_files.sql` and `006_push.sql` in order in the Supabase SQL editor (Primary Database).
 
 Two notes on `003_limits.sql`:
 
@@ -171,6 +173,7 @@ Two notes on `003_limits.sql`:
 
 - **Quoted evidence over trusting the model.** A fluent but invented claim on a CV is worse than no claim, so the app verifies the model's evidence mechanically instead of asking the model to be careful.
 - **Postgres for counters.** Rate limits have to be shared across serverless instances, and the database was already there, so a tiny SQL function beat adding a new service.
+- **Notifications without a middleman.** The digest uses Web Push, which is free and has no account to run out: CallMeBot's free WhatsApp allowance did. The server makes its own signing keys on first use. iPhones need the app on the home screen, and since emailed links open in Safari, the installed app also accepts the link pasted in.
 - **Provider-swappable messaging.** WhatsApp goes through one function (`lib/notify.ts`). It uses CallMeBot's free relay today; moving to Twilio would be a contained change. The free relay only accepts plain ASCII, so digests are written without emoji.
 - **Top-tier model by default, configurable.** Quality matters most for CV analysis. Extraction could use a cheaper model, and both are environment variables.
 

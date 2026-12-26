@@ -1,5 +1,5 @@
 // lib/server/digestLog.ts
-// SERVER-ONLY. Remembers how each WhatsApp summary went, so a message that never
+// SERVER-ONLY. Remembers how each summary went, so a message that never
 // arrives leaves a reason behind (table: supabase/migrations/004_digest_log.sql).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -12,7 +12,7 @@ export async function recordDigest(
   source: "daily" | "button",
   result: { ok: boolean; detail: string },
 ): Promise<void> {
-  if (!result.ok) console.error(`WhatsApp summary (${source}) failed: ${result.detail}`);
+  if (!result.ok) console.error(`Summary (${source}) failed: ${result.detail}`);
   try {
     const { error } = await admin
       .from("digest_log")

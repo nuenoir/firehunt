@@ -1,5 +1,5 @@
 // app/api/cron/digest/route.ts
-// A scheduled endpoint that WhatsApps a daily summary of the OWNER's job board.
+// A scheduled endpoint that sends the OWNER a daily summary of their job board.
 // Triggered by Vercel Cron (see vercel.json), which sends the CRON_SECRET as a
 // Bearer token. Runs server-side with the Supabase service key so it can read the
 // jobs even though nobody is logged in — which is exactly why it must filter to the
@@ -11,9 +11,9 @@ import { removeOrphanFiles } from "@/lib/server/orphanFiles";
 import { secretsMatch } from "@/lib/server/secret";
 import { resolveOwnerId } from "@/lib/server/owner";
 import { recordDigest } from "@/lib/server/digestLog";
+import { sendDigest } from "@/lib/server/sendDigest";
 import {
   DIGEST_COLUMNS,
-  sendWhatsApp,
   summarizeJobs,
   type JobSummaryRow,
 } from "@/lib/notify";
@@ -53,7 +53,7 @@ export async function GET(request: Request) {
   }
 
   const { text, summary } = summarizeJobs((data ?? []) as JobSummaryRow[]);
-  const result = await sendWhatsApp(text);
+  const result = await sendDigest(admin, ownerId, text);
   await recordDigest(admin, "daily", result);
 
   // Housekeeping: drop rate-limit counters older than two days. Never fatal.

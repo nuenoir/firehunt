@@ -33,6 +33,7 @@ export const MIGRATION_FILES = [
   "003_limits.sql",
   "004_digest_log.sql",
   "005_orphan_files.sql",
+  "006_push.sql",
 ] as const;
 export type MigrationFile = (typeof MIGRATION_FILES)[number];
 

@@ -7,10 +7,16 @@
 // people may have signed up since.
 
 import { getAdminClient } from "@/lib/server/admin";
+import { removeOrphanFiles } from "@/lib/server/orphanFiles";
 import { secretsMatch } from "@/lib/server/secret";
 import { resolveOwnerId } from "@/lib/server/owner";
 import { recordDigest } from "@/lib/server/digestLog";
-import { sendWhatsApp, summarizeJobs, type JobSummaryRow } from "@/lib/notify";
+import {
+  DIGEST_COLUMNS,
+  sendWhatsApp,
+  summarizeJobs,
+  type JobSummaryRow,
+} from "@/lib/notify";
 
 export async function GET(request: Request) {
   // Only Vercel Cron (or someone with the secret) may trigger this.
@@ -40,7 +46,7 @@ export async function GET(request: Request) {
 
   const { data, error } = await admin
     .from("jobs")
-    .select("status,deadline,follow_up_date")
+    .select(DIGEST_COLUMNS)
     .eq("user_id", ownerId);
   if (error) {
     return Response.json({ error: error.message }, { status: 500 });
@@ -60,9 +66,11 @@ export async function GET(request: Request) {
     /* the table may not exist yet; ignore */
   }
 
+  const filesRemoved = await removeOrphanFiles(admin);
+
   // A refused message is a failed run, so it shows up as one in Vercel.
   return Response.json(
-    { sent: result.ok, detail: result.detail, summary },
+    { sent: result.ok, detail: result.detail, summary, filesRemoved },
     { status: result.ok ? 200 : 502 },
   );
 }

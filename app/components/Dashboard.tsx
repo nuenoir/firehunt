@@ -1,3 +1,4 @@
+import { addDays, localIsoDate } from "@/lib/dates";
 import { STATUSES, jobStats, type Job, type JobStatus } from "@/lib/jobs";
 
 /** Bar colours per pipeline stage for the funnel bar. */
@@ -29,6 +30,12 @@ function StatTile({
   );
 }
 
+/** The local calendar date a job was added ("" if the saved date is unreadable). */
+function addedOn(job: Job): string {
+  const added = new Date(job.dateAdded);
+  return Number.isNaN(added.getTime()) ? "" : localIsoDate(added);
+}
+
 /** Pipeline dashboard: stage tiles, a funnel bar, and a couple of key metrics. */
 export default function Dashboard({
   jobs,
@@ -38,13 +45,9 @@ export default function Dashboard({
   todayIso: string;
 }) {
   const stats = jobStats(jobs);
-  const weekAgo = todayIso
-    ? new Date(new Date(`${todayIso}T00:00:00`).getTime() - 6 * 86_400_000)
-        .toISOString()
-        .slice(0, 10)
-    : "";
+  const weekAgo = todayIso ? addDays(todayIso, -6) : "";
   const addedThisWeek = weekAgo
-    ? jobs.filter((j) => (j.dateAdded || "").slice(0, 10) >= weekAgo).length
+    ? jobs.filter((j) => addedOn(j) >= weekAgo).length
     : 0;
   return (
     <section className="mt-6 rounded-xl border border-white/10 bg-white/5 p-4">
@@ -89,7 +92,7 @@ export default function Dashboard({
           <strong className="text-zinc-100">
             {Math.round(stats.responseRate * 100)}%
           </strong>{" "}
-          <span className="text-zinc-500">
+          <span className="text-zinc-400">
             (interviews + offers vs. all {stats.appliedOrBeyond} you applied to)
           </span>
         </span>

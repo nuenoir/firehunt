@@ -96,7 +96,7 @@ export default function AnalysisModal({
           <button
             onClick={() => dialogRef.current?.close()}
             aria-label="Close"
-            className="rounded p-1.5 text-zinc-500 transition hover:bg-white/10 hover:text-zinc-200"
+            className="rounded p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-200"
           >
             ✕
           </button>
@@ -105,7 +105,7 @@ export default function AnalysisModal({
         <div className="mt-5 flex items-center gap-4 rounded-xl border border-white/10 bg-white/5 p-4">
           <div className={`text-4xl font-bold ${scoreColor(analysis.fit_score)}`}>
             {analysis.fit_score}
-            <span className="text-base font-medium text-zinc-500">/100</span>
+            <span className="text-base font-medium text-zinc-400">/100</span>
           </div>
           <p className="text-sm leading-relaxed text-zinc-300">{analysis.verdict}</p>
         </div>
@@ -117,7 +117,7 @@ export default function AnalysisModal({
             {CONFIDENCE_LABEL[analysis.confidence]}
           </span>
           {analysis.removed_unverified > 0 && (
-            <span className="text-zinc-500">
+            <span className="text-zinc-400">
               {analysis.removed_unverified} claim
               {analysis.removed_unverified === 1 ? " was" : "s were"} removed
               because the quoted evidence wasn&apos;t found in your CV.
@@ -134,7 +134,7 @@ export default function AnalysisModal({
               {analysis.strengths.map((s, i) => (
                 <li key={i} className="text-sm">
                   <p className="text-zinc-200">{s.point}</p>
-                  <p className="mt-0.5 text-xs text-zinc-500">
+                  <p className="mt-0.5 text-xs text-zinc-400">
                     Job asks for: {s.job_requirement}
                   </p>
                   <blockquote className="mt-1 border-l-2 border-emerald-400/50 pl-3 text-xs italic text-zinc-400">
@@ -167,7 +167,7 @@ export default function AnalysisModal({
             <h3 className="text-sm font-semibold text-zinc-100">
               CV bullets reworded for this role
             </h3>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-zinc-400">
               Based only on experience already in your CV.
             </p>
             <ul className="mt-2 space-y-3">
@@ -178,7 +178,7 @@ export default function AnalysisModal({
                 >
                   <p className="text-zinc-200">{b.bullet}</p>
                   <div className="mt-2 flex items-start justify-between gap-3">
-                    <p className="text-[11px] italic text-zinc-500">
+                    <p className="text-[11px] italic text-zinc-400">
                       Source: &ldquo;{b.cv_evidence}&rdquo;
                     </p>
                     <CopyButton text={b.bullet} label="Copy" />
@@ -213,7 +213,7 @@ export default function AnalysisModal({
           <div className="mt-2 rounded-lg border border-white/10 bg-black/20 p-3 text-sm">
             {channel === "email" ? (
               <>
-                <p className="text-xs text-zinc-500">Subject</p>
+                <p className="text-xs text-zinc-400">Subject</p>
                 <p className="text-zinc-200">{analysis.outreach.email_subject}</p>
                 <pre className="mt-3 whitespace-pre-wrap font-sans text-zinc-300">
                   {analysis.outreach.email_body}
@@ -252,7 +252,7 @@ export default function AnalysisModal({
         )}
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-          <p className="text-[11px] leading-relaxed text-zinc-500">
+          <p className="text-[11px] leading-relaxed text-zinc-400">
             {analysis.demo
               ? "Sample analysis shown in demo mode — no AI call was made."
               : `Generated ${new Date(analysis.generated_at).toLocaleString()} from “${analysis.cv_name}” · ${analysis.model}.`}{" "}

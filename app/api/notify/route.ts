@@ -11,7 +11,12 @@ import { authenticate } from "@/lib/server/auth";
 import { getAdminClient } from "@/lib/server/admin";
 import { resolveOwnerId } from "@/lib/server/owner";
 import { recordDigest } from "@/lib/server/digestLog";
-import { sendWhatsApp, summarizeJobs, type JobSummaryRow } from "@/lib/notify";
+import {
+  DIGEST_COLUMNS,
+  sendWhatsApp,
+  summarizeJobs,
+  type JobSummaryRow,
+} from "@/lib/notify";
 
 /** Is the signed-in caller the owner? Fails closed if it can't be determined. */
 async function callerIsOwner(userId: string): Promise<boolean> {
@@ -40,7 +45,7 @@ export async function POST(request: Request) {
 
   const { data, error } = await auth.client
     .from("jobs")
-    .select("status,deadline,follow_up_date");
+    .select(DIGEST_COLUMNS);
   if (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

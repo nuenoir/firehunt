@@ -65,7 +65,7 @@ export const STATUSES: StatusMeta[] = [
   {
     id: "rejected",
     label: "Rejected",
-    accent: "text-zinc-400 border-zinc-500/30 bg-zinc-500/10",
+    accent: "text-zinc-300 border-zinc-500/30 bg-zinc-500/10",
   },
 ];
 

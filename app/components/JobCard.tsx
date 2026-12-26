@@ -87,7 +87,7 @@ export default function JobCard({
           onClick={() => onDelete(job.id)}
           aria-label="Delete job"
           title="Delete"
-          className="shrink-0 rounded p-1 text-zinc-500 transition hover:bg-white/10 hover:text-red-400"
+          className="shrink-0 rounded p-1 text-zinc-400 transition hover:bg-white/10 hover:text-red-400"
         >
           ✕
         </button>
@@ -133,7 +133,7 @@ export default function JobCard({
       <div className="mt-2">
         <button
           onClick={() => setEditDates((v) => !v)}
-          className="text-[11px] text-zinc-500 transition hover:text-zinc-300"
+          className="text-[11px] text-zinc-400 transition hover:text-zinc-300"
         >
           {editDates
             ? "Hide dates"
@@ -170,11 +170,12 @@ export default function JobCard({
       </div>
 
       {job.notes && (
-        <p className="mt-2 line-clamp-3 text-xs text-zinc-500">{job.notes}</p>
+        <p className="mt-2 line-clamp-3 text-xs text-zinc-400">{job.notes}</p>
       )}
 
       <div className="mt-3 flex items-center justify-between gap-2">
         <select
+          aria-label={`Status of ${job.title}`}
           value={job.status}
           onChange={(e) => onMove(job.id, e.target.value as JobStatus)}
           className="rounded-md border border-white/10 bg-black/30 px-2 py-1 text-xs text-zinc-200 outline-none focus:border-accent/70"
@@ -199,11 +200,12 @@ export default function JobCard({
 
       <div className="mt-2">
         {cvs.length === 0 ? (
-          <p className="text-[11px] text-zinc-600">
+          <p className="text-[11px] text-zinc-400">
             No CVs yet — add one in the CVs tab to attach it.
           </p>
         ) : (
           <select
+            aria-label={`CV attached to ${job.title}`}
             value={attachedId}
             onChange={(e) => onAttach(job.id, e.target.value)}
             className="w-full rounded-md border border-white/10 bg-black/30 px-2 py-1 text-xs text-zinc-300 outline-none focus:border-accent/70"
@@ -237,7 +239,7 @@ export default function JobCard({
         </button>
       )}
 
-      <p className="mt-2 text-[11px] text-zinc-600">
+      <p className="mt-2 text-[11px] text-zinc-400">
         Added {new Date(job.dateAdded).toLocaleDateString()}
       </p>
     </article>

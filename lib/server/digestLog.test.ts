@@ -36,6 +36,7 @@ describe("migration 004", () => {
 function fakeAdmin(insertError: { message: string } | null = null) {
   const inserted: unknown[] = [];
   const client = {
+    rpc: async () => ({ data: [], error: null }),
     from: () => ({
       select: () => ({ eq: async () => ({ data: [], error: null }) }),
       insert: async (row: unknown) => {

@@ -34,3 +34,10 @@ jobs:
       # No secrets are needed to build: features whose keys are missing switch off.
       - name: Production build
         run: npm run build
+
+      # Uses demo mode and this browser's own storage; no keys, no real account.
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser, phone-size and accessibility tests
+        run: npm run e2e

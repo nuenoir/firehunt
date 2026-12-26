@@ -4,6 +4,8 @@
 // button clicks, and the browser's localStorage to remember your jobs.
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { localIsoDate } from "@/lib/dates";
+import { duplicateFinder } from "@/lib/duplicates";
 import {
   COUNTRIES,
   JOBS_STORAGE_KEY,
@@ -230,7 +232,7 @@ export default function Home() {
   // Today's date (client-only, so server/client render match), used to flag
   // deadlines and follow-ups that are due soon or overdue.
   useEffect(() => {
-    setTodayIso(new Date().toISOString().slice(0, 10));
+    setTodayIso(localIsoDate(new Date()));
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 
@@ -610,6 +612,10 @@ export default function Home() {
     ).length;
   }, [jobs, todayIso]);
 
+  // Is this job on the board already? (Warns in the form, marks search results.)
+  const findDuplicate = useMemo(() => duplicateFinder(jobs), [jobs]);
+  const formDuplicate = showForm ? findDuplicate(form) : null;
+
   function setField<K extends keyof typeof form>(
     key: K,
     value: (typeof form)[K],
@@ -654,6 +660,8 @@ export default function Home() {
   }
 
   function deleteJob(id: string) {
+    const job = jobs.find((j) => j.id === id);
+    if (!window.confirm(`Delete "${job?.title ?? "this job"}"? This can't be undone.`)) return;
     setJobs((prev) => prev.filter((j) => j.id !== id));
   }
 
@@ -874,14 +882,15 @@ export default function Home() {
     return ADZUNA_COUNTRIES.find((c) => c.code === value)?.label ?? value;
   }
 
+  const searchCountry = currentTargetLabel();
+
   function importAdzunaJob(a: AdzunaJob) {
-    const countryLabel = currentTargetLabel();
     // Search results come from outside, so cut them to what a job may hold.
     const job: Job = clampJobForCloud({
       id: crypto.randomUUID(),
       title: a.title,
       company: a.company,
-      country: countryLabel,
+      country: searchCountry,
       url: a.url,
       salary: a.salary,
       status: "interested",
@@ -908,6 +917,7 @@ export default function Home() {
         <nav className="flex gap-1 rounded-lg border border-white/10 bg-white/5 p-1 text-sm">
           <button
             onClick={() => setView("jobs")}
+            aria-pressed={view === "jobs"}
             className={`rounded-md px-3 py-1.5 font-medium transition ${
               view === "jobs"
                 ? "bg-accent text-black"
@@ -918,6 +928,7 @@ export default function Home() {
           </button>
           <button
             onClick={() => setView("cvs")}
+            aria-pressed={view === "cvs"}
             className={`rounded-md px-3 py-1.5 font-medium transition ${
               view === "cvs"
                 ? "bg-accent text-black"
@@ -928,6 +939,7 @@ export default function Home() {
           </button>
           <button
             onClick={() => setView("insights")}
+            aria-pressed={view === "insights"}
             className={`rounded-md px-3 py-1.5 font-medium transition ${
               view === "insights"
                 ? "bg-accent text-black"
@@ -942,8 +954,8 @@ export default function Home() {
       {demo ? (
         <div className="mt-4 rounded-xl border border-accent/30 bg-accent/10 px-4 py-2.5 text-sm text-zinc-200">
           👀 <strong>Demo mode</strong> — sample data, nothing here is saved.
-          Open the first job and try <strong>✨ Analyze fit</strong>, search live
-          jobs, or poke around.{" "}
+          Find the <strong>Northwind Labs</strong> job under Interview and try{" "}
+          <strong>✨ Analyze fit</strong>, search live jobs, or poke around.{" "}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full reload on purpose: demo mode is decided at page load */}
           <a href="/" className="font-medium text-accent underline">
             Exit demo
@@ -956,7 +968,7 @@ export default function Home() {
               <span className="text-zinc-300">
                 ☁ Synced as{" "}
                 <strong className="text-zinc-100">{user.email}</strong>
-                <span className="ml-2 text-xs text-zinc-500">
+                <span className="ml-2 text-xs text-zinc-400">
                   {syncStatus === "syncing"
                     ? "· saving…"
                     : syncStatus === "error"
@@ -1008,6 +1020,7 @@ export default function Home() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  aria-label="Your email"
                   placeholder="you@email.com"
                   className={`${inputClass} py-1.5`}
                 />
@@ -1174,12 +1187,26 @@ export default function Home() {
               />
             </Field>
           </div>
+          {formDuplicate && (
+            <p
+              role="status"
+              className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-sm text-amber-200 sm:col-span-2"
+            >
+              {formDuplicate.kind === "same"
+                ? "This posting is already on your board: "
+                : "You may already have this one: "}
+              <strong>
+                {formDuplicate.job.title}, {formDuplicate.job.company}
+              </strong>{" "}
+              ({STATUSES.find((s) => s.id === formDuplicate.job.status)?.label}).
+            </p>
+          )}
           <div className="flex gap-3 sm:col-span-2">
             <button
               type="submit"
               className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-black transition hover:opacity-90"
             >
-              Save job
+              {formDuplicate ? "Save anyway" : "Save job"}
             </button>
             <button
               type="button"
@@ -1267,7 +1294,7 @@ export default function Home() {
                 />
                 <span>
                   Hide senior roles
-                  <span className="block text-xs text-zinc-500">
+                  <span className="block text-xs text-zinc-400">
                     Titles with senior, lead, principal, head of, director, VP,
                     chief… Filters on the title only, so it can miss or catch the
                     odd role.
@@ -1286,7 +1313,7 @@ export default function Home() {
             </div>
           </form>
 
-          <p className="mt-3 text-xs text-zinc-500">
+          <p className="mt-3 text-xs text-zinc-400">
             Gulf countries search via Jooble — pick{" "}
             <strong>🌍 All Gulf countries</strong> to search them all at once;
             Australia, Singapore and Europe via Adzuna. Senior roles tend to
@@ -1324,7 +1351,10 @@ export default function Home() {
           {searchView.items.length > 0 && (
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {searchView.items.map((r) => {
-                const added = imported.has(r.externalId);
+                const duplicate = findDuplicate({ ...r, country: searchCountry });
+                const added =
+                  imported.has(r.externalId) || duplicate?.kind === "same";
+                const similar = !added && duplicate?.kind === "similar";
                 return (
                   <article
                     key={r.externalId}
@@ -1347,8 +1377,13 @@ export default function Home() {
                       )}
                     </div>
                     {r.description && (
-                      <p className="mt-2 line-clamp-3 text-xs text-zinc-500">
+                      <p className="mt-2 line-clamp-3 text-xs text-zinc-400">
                         {r.description}
+                      </p>
+                    )}
+                    {similar && (
+                      <p className="mt-2 text-xs text-amber-300">
+                        A job with this title and company is already on your board.
                       </p>
                     )}
                     <div className="mt-auto flex items-center justify-between gap-2 pt-3">
@@ -1369,7 +1404,11 @@ export default function Home() {
                         disabled={added}
                         className="rounded-md bg-accent px-3 py-1 text-xs font-semibold text-black transition hover:opacity-90 disabled:cursor-default disabled:bg-emerald-500/20 disabled:text-emerald-300"
                       >
-                        {added ? "Added ✓" : "+ Add to board"}
+                        {added
+                          ? "On your board ✓"
+                          : similar
+                            ? "+ Add anyway"
+                            : "+ Add to board"}
                       </button>
                     </div>
                   </article>
@@ -1432,10 +1471,12 @@ export default function Home() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          aria-label="Search your jobs"
           placeholder="Search title or company…"
           className={`${inputClass} min-w-56 flex-1`}
         />
         <select
+          aria-label="Filter by country"
           value={country}
           onChange={(e) => setCountry(e.target.value)}
           className={inputClass}
@@ -1447,7 +1488,7 @@ export default function Home() {
             </option>
           ))}
         </select>
-        <span className="text-sm text-zinc-500">
+        <span className="text-sm text-zinc-400">
           {visible.length} of {jobs.length} job{jobs.length === 1 ? "" : "s"}
         </span>
       </div>
@@ -1484,7 +1525,7 @@ export default function Home() {
                     />
                   ))}
                   {columnJobs.length === 0 && (
-                    <p className="rounded-lg border border-dashed border-white/10 px-3 py-6 text-center text-xs text-zinc-600">
+                    <p className="rounded-lg border border-dashed border-white/10 px-3 py-6 text-center text-xs text-zinc-400">
                       Nothing here yet
                     </p>
                   )}

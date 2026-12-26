@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -16,6 +16,12 @@ export const metadata: Metadata = {
   title: "FireHunt — Job Tracker",
   description:
     "Track the jobs you want to apply to across the Gulf, Australia, Singapore, and Europe.",
+  // Installed on an iPhone home screen: open like an app, with our own name.
+  appleWebApp: { capable: true, title: "FireHunt", statusBarStyle: "black" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b0f14",
 };
 
 export default function RootLayout({

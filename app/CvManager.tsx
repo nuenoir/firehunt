@@ -292,6 +292,7 @@ export default function CvManager() {
   }
 
   async function remove(item: CvItem) {
+    if (!window.confirm(`Delete "${item.name}"? This can't be undone.`)) return;
     try {
       if (item.hasLocalBlob) await deleteCv(item.id);
       if (supabase && user && item.path) {
@@ -402,7 +403,7 @@ export default function CvManager() {
 
       {/* CV list */}
       {loaded && items.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-dashed border-white/10 py-16 text-center text-sm text-zinc-500">
+        <p className="mt-6 rounded-2xl border border-dashed border-white/10 py-16 text-center text-sm text-zinc-400">
           No CVs yet. Upload your first one above.
         </p>
       ) : (
@@ -422,7 +423,7 @@ export default function CvManager() {
                     onClick={() => remove(cv)}
                     aria-label="Delete CV"
                     title="Delete"
-                    className="shrink-0 rounded p-1 text-zinc-500 transition hover:bg-white/10 hover:text-red-400"
+                    className="shrink-0 rounded p-1 text-zinc-400 transition hover:bg-white/10 hover:text-red-400"
                   >
                     ✕
                   </button>
@@ -451,6 +452,7 @@ export default function CvManager() {
                 </div>
                 <div className="mt-auto flex items-center justify-between gap-2 pt-4">
                   <select
+                    aria-label={`Role tag for ${cv.name}`}
                     value={cv.role}
                     onChange={(e) => changeRole(cv, e.target.value as CvRole)}
                     className="rounded-md border border-white/10 bg-black/30 px-2 py-1 text-xs text-zinc-200 outline-none focus:border-accent/70"
@@ -469,7 +471,7 @@ export default function CvManager() {
                     {busyId === cv.id ? "Downloading…" : "Download ↓"}
                   </button>
                 </div>
-                <p className="mt-2 text-[11px] text-zinc-600">
+                <p className="mt-2 text-[11px] text-zinc-400">
                   Added {new Date(cv.dateAdded).toLocaleDateString()}
                 </p>
               </article>

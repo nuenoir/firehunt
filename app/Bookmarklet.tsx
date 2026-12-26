@@ -81,7 +81,7 @@ export default function Bookmarklet() {
             </li>
           </ol>
 
-          <p className="mt-4 text-xs text-zinc-500">
+          <p className="mt-4 text-xs text-zinc-400">
             It reads the job&apos;s details straight from the page — title,
             company, salary, location, the full &ldquo;About the job&rdquo;
             text, and any email or phone contacts hidden in that description (so

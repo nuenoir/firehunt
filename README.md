@@ -37,7 +37,9 @@ Applying across several countries means tracking dozens of roles from different 
 - **CV manager**: upload PDF or Word CVs, tag them by role, attach one to each job.
 - **Cross-device sync**: passwordless sign-in; jobs and CV files follow you between devices.
 - **Dashboard**: stage counts, funnel bar, response rate.
-- **WhatsApp digest** every morning (and on demand): saved jobs, follow-ups due, deadlines bucketed by week.
+- **WhatsApp digest** every morning (and on demand): saved jobs, the follow-ups due (by name), and deadlines bucketed by week. Each send is logged, so a message that never arrives leaves a reason.
+- **Duplicate warnings** when a posting is already on your board, matched by link or by title, company and country.
+- **Installs like an app** on a phone ("Add to Home Screen").
 - **Backup**: export and import everything as JSON.
 
 ### AI features
@@ -117,6 +119,7 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4 · Supabase (Post
 npm run lint
 npm run typecheck
 npm test          # unit tests, no network or API key needed
+npm run build && npm run e2e   # browser tests (first time: npx playwright install chromium)
 npm run eval      # dry run: shows what it would do and a rough cost
 npm run eval -- --yes   # runs the AI eval cases against the real Claude API (costs money)
 ```
@@ -124,7 +127,8 @@ npm run eval -- --yes   # runs the AI eval cases against the real Claude API (co
 - **Unit tests** cover the parsing and safety logic: contact extraction, the bookmarklet run against mock LinkedIn and structured-data pages, date and stats maths, the sync mapping, rate limiting, the AI spend cap, owner resolution, the grounding checks, prompt fencing, CV extraction from real generated PDF and Word files, and the API routes. The Anthropic SDK itself is exercised against a fake network, so the exact request sent to Claude and every failure mode are checked without a key.
 - **Evals** (`evals/`) run the real prompts against fixed, fully synthetic cases: a strong, a partial and a weak fit (which must score in that order with real margins), a posting that tries to inject instructions, and extraction cases including "nothing to invent" traps. The scorers are themselves unit-tested. The harness refuses to spend money without `--yes`. I haven't published eval results yet because they need a funded API key.
 - **The database limits are tested on a real Postgres.** The migrations are applied, unchanged, to an in-memory Postgres (PGlite) with stand-ins for Supabase's auth and storage, and the tests try to break each limit: the exact boundary of every field, the account caps (including editing existing rows while at the cap), the file-count policy, rows that were already oversize before the migration, and one account trying to reach another's rows. A second test feeds adversarial jobs through the app's client-side clamps and checks the database accepts every one, so the two layers can't drift apart.
-- **CI** runs lint, typecheck, tests and a production build on every push.
+- **Browser tests** (Playwright) run the built app at desktop and phone size: demo mode, saving, deleting, duplicates and search. They also check every tab against the automated WCAG 2.1 A and AA rules (axe), which catch contrast and labelling mistakes but not everything a person would.
+- **CI** runs lint, typecheck, unit tests, a production build and the browser tests on every push.
 
 ## Running locally
 
@@ -146,6 +150,7 @@ Everything works without keys except the features that need them: search needs t
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only: digest, rate limiting, owner lookup |
 | `OWNER_USER_ID` | The Supabase user id of the account owner (WhatsApp features) |
 | `CALLMEBOT_PHONE`, `CALLMEBOT_APIKEY` | WhatsApp delivery |
+| `DIGEST_TIMEZONE` | Optional: whose "today" the digest uses (default `Australia/Sydney`) |
 | `CRON_SECRET` | Protects the daily digest endpoint |
 | `ANTHROPIC_API_KEY` | Enables the AI features |
 | `AI_MODEL_ANALYZE`, `AI_MODEL_EXTRACT` | Optional: override the model per task (default `claude-opus-5-5`) |
@@ -153,7 +158,7 @@ Everything works without keys except the features that need them: search needs t
 
 ### Database
 
-The schema is in `supabase/migrations/` and is idempotent. Run `001_init.sql`, `002_ai_and_rate_limits.sql`, `003_limits.sql` and `004_digest_log.sql` in order in the Supabase SQL editor (Primary Database).
+The schema is in `supabase/migrations/` and is idempotent. Run `001_init.sql`, `002_ai_and_rate_limits.sql`, `003_limits.sql`, `004_digest_log.sql` and `005_orphan_files.sql` in order in the Supabase SQL editor (Primary Database).
 
 Two notes on `003_limits.sql`:
 
@@ -176,7 +181,7 @@ Two notes on `003_limits.sql`:
 - Live AI is off on the hosted site, and the AI features have so far only been tested with unit tests against a faked network. I haven't run the evals against the real API, so I'm not publishing any accuracy numbers.
 - The limits trim what is *sent to the cloud*, and the cloud copy wins at the next sign-in: a job's notes longer than 20,000 characters end up cut off on every device, including the one that wrote them. (Real job postings are far shorter.) A CV can be at most 5 MB.
 - **The caps are per account, not per project.** Each account is bounded, but nothing limits how many accounts exist, so enough sign-ups could still fill the free tier. Supabase's own email limits slow that down, and turning off public sign-ups in the dashboard (Authentication) would stop it.
-- **The 20-file cap can be got around by someone determined.** Supabase checks the upload rule when an upload link is requested, not again when the file arrives, so scripting "create a record, request a link, delete the record, repeat" can park more files than the cap. Each file is still limited to 5 MB. A nightly clean-up of files that have no CV record would close this; I haven't built it.
+- **The 20-file cap can be got around by someone determined.** Supabase checks the upload rule when an upload link is requested, not again when the file arrives, so scripting "create a record, request a link, delete the record, repeat" can park more files than the cap. Each file is still limited to 5 MB. The nightly job deletes up to 100 files a day that have no CV record, so strays are temporary.
 - The limits bound the data that is *kept*, not the space the database sets aside while rewriting it; it reclaims that space on its own schedule.
 - Scanned PDFs and legacy `.doc` CVs can't be analysed.
 - The free Supabase plan pauses projects after about a week without activity.

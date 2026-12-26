@@ -160,12 +160,12 @@ export default function DataBackup() {
           onChange={handleImportFile}
           className="hidden"
         />
-        {msg && <span className="text-xs text-zinc-500">{msg}</span>}
+        {msg && <span className="text-xs text-zinc-400">{msg}</span>}
       </div>
-      <p className="mt-2 text-xs text-zinc-600">
-        Saves all your jobs, CVs, and notes to one file. Everything lives in this
-        browser only — download a backup now and then, or to move to another
-        computer.
+      <p className="mt-2 text-xs text-zinc-400">
+        Saves the jobs, CVs, and notes on this device to one file. Signing in syncs
+        jobs and CVs to your account; company notes stay in this browser only, so
+        download a backup now and then.
       </p>
     </footer>
   );

@@ -4,6 +4,7 @@
 // Every company, person, email and phone number below is fictional (example.com
 // style domains, numbers from Australia's reserved fictional ranges).
 
+import { addDays, localIsoDate } from "./dates";
 import type { Job } from "./jobs";
 import type { CvMeta } from "./cvs";
 import type { StoredAnalysis } from "./ai/schemas";
@@ -21,7 +22,7 @@ const DAY = 86_400_000;
  *  a realistic mix of overdue / due soon / later. */
 export function buildDemoJobs(now: Date): Job[] {
   const iso = (offsetDays: number) =>
-    new Date(now.getTime() + offsetDays * DAY).toISOString().slice(0, 10);
+    addDays(localIsoDate(now), offsetDays);
   const added = (daysAgo: number) =>
     new Date(now.getTime() - daysAgo * DAY).toISOString();
 

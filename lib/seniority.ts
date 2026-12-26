@@ -14,7 +14,7 @@ const SENIOR_TITLE = new RegExp(
     String.raw`\bsenior\b`,
     String.raw`\bsr\b`, // "Sr." / "Sr Analyst"
     String.raw`\blead\b(?!\s+gen)`, // Tech Lead, Team Lead — but not "Lead Generation"
-    String.raw`\bprincipal\b`,
+    String.raw`\bprincip(?:al|le)\b(?!s)`, // "Principle Engineer" is a common misspelling
     String.raw`\bstaff\s+(?:software|engineer|scientist|designer|product|data|ux)\b`,
     String.raw`\bhead\s+of\b`,
     String.raw`\bdirector\b`, // also Managing / Associate / Executive Director

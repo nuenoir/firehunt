@@ -22,7 +22,7 @@ const EMPTY_FORM = {
 };
 
 const inputClass =
-  "rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-accent/70";
+  "rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-400 focus:border-accent/70";
 
 export default function InsightsManager() {
   const [items, setItems] = useState<Insight[]>([]);
@@ -218,6 +218,7 @@ export default function InsightsManager() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          aria-label="Search notes"
           placeholder="Search company or role…"
           className={`${inputClass} mt-4 w-full`}
         />
@@ -225,7 +226,7 @@ export default function InsightsManager() {
 
       {/* List */}
       {loaded && items.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-dashed border-white/10 py-16 text-center text-sm text-zinc-500">
+        <p className="mt-6 rounded-2xl border border-dashed border-white/10 py-16 text-center text-sm text-zinc-400">
           No insights yet. Add your first company above.
         </p>
       ) : (
@@ -264,7 +265,7 @@ export default function InsightsManager() {
                     onClick={() => remove(it.id)}
                     aria-label="Delete insight"
                     title="Delete"
-                    className="rounded p-1 text-zinc-500 transition hover:bg-white/10 hover:text-red-400"
+                    className="rounded p-1 text-zinc-400 transition hover:bg-white/10 hover:text-red-400"
                   >
                     ✕
                   </button>
@@ -302,7 +303,7 @@ function Section({ label, text }: { label: string; text: string }) {
   if (!text.trim()) return null;
   return (
     <div className="mt-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+      <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
         {label}
       </p>
       <p className="mt-1 whitespace-pre-wrap break-words text-sm text-zinc-300">

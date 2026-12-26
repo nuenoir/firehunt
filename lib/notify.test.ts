@@ -46,6 +46,52 @@ describe("summarizeJobs", () => {
     expect(text).toContain("Follow-ups due today or overdue: 2");
   });
 
+  it("uses the owner's date, not the server's: 9am in Sydney is still yesterday in UTC", () => {
+    const { summary, text } = summarizeJobs(
+      [{ ...row("applied", null, "2026-12-27"), title: "Analyst", company: "Acme" }],
+      Date.parse("2026-12-26T22:00:00Z"),
+    );
+    expect(summary.followUps).toBe(1);
+    expect(text).toContain("- Analyst, Acme (today)");
+  });
+
+  it("names overdue follow-ups and this week's deadlines, soonest first", () => {
+    const named = (title: string, deadline: string | null, follow: string | null) => ({
+      ...row("applied", deadline, follow),
+      title,
+      company: "Caf\u00e9 \u2013 Co",
+    });
+    const { text } = summarizeJobs(
+      [
+        named("Later", null, "2026-10-05"),
+        named("Sooner", null, "2026-10-01"),
+        named("Closing", "2026-10-10", null),
+        named("Far off", "2026-10-30", null),
+      ],
+      NOW,
+    );
+    expect(text.indexOf("Sooner")).toBeLessThan(text.indexOf("Later"));
+    expect(text).toContain("- Sooner, Cafe - Co (overdue since 1 Oct)");
+    expect(text).toContain("Closing this week:\n- Closing, Cafe - Co (10 Oct)");
+    expect(text).not.toContain("Far off");
+  });
+
+  it("cuts long lists and long titles, and survives names it cannot print", () => {
+    const rows = Array.from({ length: 8 }, () => ({
+      ...row("applied", null, "2026-10-01"),
+      title: "x".repeat(500),
+      company: "",
+    }));
+    const { text } = summarizeJobs(rows, NOW);
+    expect(text).toContain("- and 3 more");
+    expect(text.length).toBeLessThan(900);
+    const arabic = summarizeJobs(
+      [{ ...row("applied", null, "2026-10-01"), title: "\u0645\u062f\u064a\u0631", company: "" }],
+      NOW,
+    );
+    expect(arabic.text).toContain("- Unnamed job (");
+  });
+
   it("lists only the stages that have jobs", () => {
     const { text } = summarizeJobs(
       [row("interested"), row("interested"), row("offer")],

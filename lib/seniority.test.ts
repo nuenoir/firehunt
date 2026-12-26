@@ -78,6 +78,11 @@ describe("isSeniorTitle", () => {
     expect(isSeniorTitle("CTO")).toBe(true);
   });
 
+  it("catches the common misspelling of principal", () => {
+    expect(isSeniorTitle("Principle Software Engineer")).toBe(true);
+    expect(isSeniorTitle("Accounting Principles Trainer")).toBe(false);
+  });
+
   it("is case-insensitive", () => {
     expect(isSeniorTitle("SENIOR ANALYST")).toBe(true);
     expect(isSeniorTitle("head OF design")).toBe(true);

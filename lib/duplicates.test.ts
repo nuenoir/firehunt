@@ -58,6 +58,11 @@ describe("duplicateFinder", () => {
     expect(find(job({ company: "Beta" }))).toBeNull();
   });
 
+  it("does not treat two unnamed employers as the same one", () => {
+    const unnamed = job({ company: "Unknown company" });
+    expect(duplicateFinder([unnamed])(unnamed)).toBeNull();
+  });
+
   it("never matches on a blank company or blank link", () => {
     expect(find(job({ title: "Chef", company: "" }))).toBeNull();
   });

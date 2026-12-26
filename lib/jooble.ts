@@ -5,6 +5,7 @@
 // shape the results grid already understands, so both sources look identical.
 
 import type { AdzunaJob } from "./adzuna";
+import { UNKNOWN_COMPANY, jobUrlKey } from "./duplicates";
 
 export interface GulfLocation {
   label: string;
@@ -35,9 +36,11 @@ export interface JoobleApiJob {
 /** Reshape raw Jooble results into our shared AdzunaJob result shape. Pure. */
 export function mapJoobleResults(jobs: JoobleApiJob[]): AdzunaJob[] {
   return jobs.map((j, i) => ({
-    externalId: String(j.id ?? `jooble-${i}`),
+    // Jooble's ids are longer than a JavaScript number can hold exactly, so reading
+    // them rounds the last digits and two jobs can end up equal. The link has the full id.
+    externalId: jobUrlKey(j.link ?? "") || String(j.id ?? `jooble-${i}`),
     title: j.title ?? "Untitled role",
-    company: j.company?.trim() || "Unknown company",
+    company: j.company?.trim() || UNKNOWN_COMPANY,
     location: j.location ?? "",
     url: j.link ?? "",
     salary: j.salary?.trim() || "",

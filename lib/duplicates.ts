@@ -6,6 +6,9 @@
 
 import type { Job } from "./jobs";
 
+/** What search results say when the source names no employer. */
+export const UNKNOWN_COMPANY = "Unknown company";
+
 export type JobIdentity = Pick<Job, "title" | "company" | "country" | "url">;
 export interface DuplicateMatch {
   kind: "same" | "similar";
@@ -68,7 +71,7 @@ export function duplicateFinder(jobs: readonly Job[]) {
   const textKey = (j: JobIdentity) => {
     const title = words(j.title);
     const company = words(j.company);
-    return title && company ? `${title}|${company}|${j.country}` : "";
+    return title && company && j.company !== UNKNOWN_COMPANY ? `${title}|${company}|${j.country}` : "";
   };
   for (const job of jobs) {
     const u = jobUrlKey(job.url);

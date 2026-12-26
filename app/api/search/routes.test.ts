@@ -270,7 +270,7 @@ describe("GET /api/jooble: valid requests", () => {
       count: 41,
       results: [
         {
-          externalId: "7",
+          externalId: "jobs.example/j7",
           title: "Site Engineer",
           company: "Fictional Builders",
           location: "Doha",

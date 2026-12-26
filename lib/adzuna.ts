@@ -3,6 +3,8 @@
 // The actual network call lives in the server route (app/api/adzuna/route.ts);
 // this file only describes the data and knows how to reshape it.
 
+import { UNKNOWN_COMPANY } from "./duplicates";
+
 export interface AdzunaCountry {
   code: string; // Adzuna's 2-letter code, e.g. "au"
   label: string; // human-friendly name
@@ -88,7 +90,7 @@ export function mapAdzunaResults(
   return results.map((r, i) => ({
     externalId: r.id ?? `${code}-${i}`,
     title: r.title ?? "Untitled role",
-    company: r.company?.display_name ?? "Unknown company",
+    company: r.company?.display_name ?? UNKNOWN_COMPANY,
     location: r.location?.display_name ?? "",
     url: r.redirect_url ?? "",
     salary: formatSalary(r.salary_min, r.salary_max, code),

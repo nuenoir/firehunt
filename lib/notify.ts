@@ -23,15 +23,36 @@ export async function sendWhatsApp(
   try {
     const res = await fetch(url, { cache: "no-store" });
     const body = await res.text();
-    const said = body.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    // The reply repeats our whole message before giving its verdict. Take the message
+    // out first: it hides the reason, and a job called "Presentation Designer" would
+    // otherwise count as "sent".
+    const said = tidyReply(body).replaceAll(tidyReply(safe), "[message]");
     // "Message NOT sent" also contains "sent", so rule refusals out explicitly.
     const ok =
       res.ok && /queued|sent/i.test(said) && !/not sent|invalid|paused/i.test(said);
     const detail = ok ? said : `HTTP ${res.status}: ${said || "(empty reply)"}`;
-    return { ok, detail: redact(detail, phone, apikey).slice(0, 300) };
+    return { ok, detail: keepEnds(redact(detail, phone, apikey)) };
   } catch (e) {
     return { ok: false, detail: redact(String(e), phone, apikey).slice(0, 300) };
   }
+}
+
+/** Plain words on one line: no tags, line breaks or HTML codes. */
+function tidyReply(text: string): string {
+  return text
+    .replace(/<[^>]*>/g, " ")
+    .replace(/%0D|%0A/gi, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&amp;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Shorten from the middle: the status is at the start, the reason is at the end. */
+function keepEnds(text: string): string {
+  return text.length <= 450 ? text : `${text.slice(0, 100)} ... ${text.slice(-340)}`;
 }
 
 /** The relay's reply can repeat the phone number and key; it gets logged, so hide them. */

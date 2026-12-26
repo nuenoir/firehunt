@@ -170,6 +170,33 @@ describe("sendWhatsApp", () => {
     expect(res.detail).toContain("HTTP 503");
   });
 
+  // The shape of a real reply: it echoes the message, then gives the verdict.
+  const reply = (text: string, verdict: string) =>
+    `<p>Message to: +61400000000 <p>Text to send: ${text.replace(/\n/g, "%0A").replace(/&/g, "&amp;")}<p><b>${verdict}</b>`;
+
+  it("keeps the reason, not the echo of our own message", async () => {
+    vi.stubEnv("CALLMEBOT_PHONE", "61400000000");
+    vi.stubEnv("CALLMEBOT_APIKEY", "123456");
+    const text = `FireHunt daily update\n\n${"- Analyst, R&D Co\n".repeat(40)}Open your board`;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(reply(text, "Some refusal."))));
+    const res = await sendWhatsApp(text);
+    expect(res).toEqual({
+      ok: false,
+      detail: "HTTP 200: Message to: +[phone] Text to send: [message] Some refusal.",
+    });
+  });
+
+  it("is not fooled by words inside a job title", async () => {
+    vi.stubEnv("CALLMEBOT_PHONE", "61400000000");
+    vi.stubEnv("CALLMEBOT_APIKEY", "123456");
+    const send = async (text: string, verdict: string) => {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(reply(text, verdict))));
+      return (await sendWhatsApp(text)).ok;
+    };
+    expect(await send("- Presentation Designer", "Some refusal.")).toBe(false);
+    expect(await send("- Invalid Claims Officer", "Message queued.")).toBe(true);
+  });
+
   it("removes the phone number and key from what it reports", async () => {
     vi.stubEnv("CALLMEBOT_PHONE", "+61400000000");
     vi.stubEnv("CALLMEBOT_APIKEY", "123456");

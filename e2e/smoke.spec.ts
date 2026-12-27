@@ -108,12 +108,25 @@ test("the app can be installed on a phone", async ({ page, request }) => {
   }
 });
 
-test("a notification appears when a push message arrives", async ({ page, context, baseURL }) => {
+test("a push message is shown as a notification", async ({ page, context, baseURL }) => {
   await context.grantPermissions(["notifications"], { origin: baseURL });
   await page.goto("/");
   await page.evaluate(async () => {
     await navigator.serviceWorker.register("/sw.js", { scope: "/" });
     await navigator.serviceWorker.ready;
+  });
+  // Write down what the worker asks the browser to show. Whether it then appears on
+  // screen is up to the system, and a CI machine has no notification area.
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+  await worker.evaluate(() => {
+    const scope = globalThis as unknown as {
+      asked: string[];
+      registration: ServiceWorkerRegistration;
+    };
+    scope.asked = [];
+    scope.registration.showNotification = async (title, options) => {
+      scope.asked.push(`${title}: ${options?.body}`);
+    };
   });
   const cdp = await context.newCDPSession(page);
   const registration = new Promise<string>((found) =>
@@ -128,9 +141,6 @@ test("a notification appears when a push message arrives", async ({ page, contex
     data: JSON.stringify({ title: "FireHunt daily update", body: "Saved jobs: 5" }),
   });
   const shown = () =>
-    page.evaluate(async () => {
-      const list = await (await navigator.serviceWorker.ready).getNotifications();
-      return list.map((n) => `${n.title}: ${n.body}`);
-    });
+    worker.evaluate(() => (globalThis as unknown as { asked: string[] }).asked);
   await expect.poll(shown).toEqual(["FireHunt daily update: Saved jobs: 5"]);
 });
